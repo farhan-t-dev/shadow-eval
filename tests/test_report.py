@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -130,8 +131,23 @@ def test_write_reports_creates_all_formats(tmp_path: Path) -> None:
         tmp_path / "out",
         generated_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
-    assert set(written) == {"json", "markdown", "html"}
+    assert set(written) == {"json", "markdown", "html", "canary"}
     assert all(path.is_file() for path in written.values())
+
+    payload = json.loads(written["json"].read_text(encoding="utf-8"))
+    selected_ids = set(payload["canary"]["case_ids"])
+    selected = [case for case in payload["cases"] if case["case_id"] in selected_ids]
+    with written["canary"].open(encoding="utf-8", newline="") as canary:
+        assert list(csv.DictReader(canary)) == [
+            {
+                "case_id": case["case_id"],
+                "labels": "|".join(case["labels"]),
+                "pair_count": str(len(case["pairs"])),
+            }
+            for case in selected
+        ]
+    second = write_reports(result, tmp_path / "again")
+    assert second["canary"].read_bytes() == written["canary"].read_bytes()
 
     markdown = written["markdown"].read_text(encoding="utf-8")
     assert markdown.startswith("# shadow-eval readiness report")
@@ -174,6 +190,30 @@ def test_write_reports_creates_all_formats(tmp_path: Path) -> None:
     assert "case-1" not in html  # case id is c1, not a fabricated example
     assert "c1" in html
     assert "http://" not in html and "https://" not in html
+
+
+def test_canary_csv_does_not_mix_cases_whose_redacted_ids_match(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    actions = [
+        {"case_id": case_id, "action_type": "reply", "target": "customer"}
+        for case_id in ("one@example.test", "two@example.test")
+    ]
+    for name in ("agent", "human"):
+        write_jsonl(paths[name], actions)
+    result = run_files(
+        agent_path=paths["agent"],
+        human_path=paths["human"],
+        policy_path=paths["policy"],
+        thresholds_path=paths["thresholds"],
+        seed=4,
+    )
+    protected = write_reports(result, tmp_path / "redacted")["canary"]
+    with protected.open(encoding="utf-8", newline="") as canary:
+        rows = list(csv.DictReader(canary))
+    assert len(rows) == 1
+    assert rows[0]["case_id"] == EMAIL_TOKEN
+    raw = write_reports(result, tmp_path / "raw", redact=False)["canary"]
+    assert any(action["case_id"] in raw.read_text(encoding="utf-8") for action in actions)
 
 
 def test_render_html_escapes_values(tmp_path: Path) -> None:

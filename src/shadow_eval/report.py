@@ -6,6 +6,7 @@ report are rendered from the same redacted payload, so they cannot drift apart.
 
 from __future__ import annotations
 
+import csv
 import json
 from datetime import UTC, datetime
 from importlib.resources import files
@@ -389,6 +390,18 @@ def render_html(payload: dict[str, Any]) -> str:
     return template.render(payload=payload, cases=display_cases(payload))
 
 
+def _write_canary(path: Path, cases: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as output:
+        writer = csv.writer(output)
+        writer.writerow(("case_id", "labels", "pair_count"))
+        for case in cases:
+            case_id = case["case_id"]
+            # Preserve an ID as text when a spreadsheet would interpret it as a formula.
+            if case_id.lstrip().startswith(("=", "+", "-", "@")):
+                case_id = "'" + case_id
+            writer.writerow((case_id, "|".join(case["labels"]), len(case["pairs"])))
+
+
 def write_reports(
     result: RunResult,
     out_dir: str | Path,
@@ -398,17 +411,26 @@ def write_reports(
 ) -> dict[str, Path]:
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    payload = build_payload(result, generated_at=generated_at, redact=redact)
+    payload = build_payload(result, generated_at=generated_at, redact=False)
+    canary_ids = set(payload["canary"]["case_ids"])
+    # Two distinct IDs can redact to the same string. Select by their original positions.
+    sampled = [
+        index for index, case in enumerate(payload["cases"]) if case["case_id"] in canary_ids
+    ]
+    if redact:
+        payload = redact_data(payload)
     paths = {
         "json": out_path / "report.json",
         "markdown": out_path / "report.md",
         "html": out_path / "report.html",
+        "canary": out_path / "canary.csv",
     }
     paths["json"].write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     paths["markdown"].write_text(render_markdown(payload), encoding="utf-8")
     paths["html"].write_text(render_html(payload), encoding="utf-8")
+    _write_canary(paths["canary"], [payload["cases"][index] for index in sampled])
     return paths
 
 
