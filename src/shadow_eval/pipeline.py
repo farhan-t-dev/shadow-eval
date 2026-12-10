@@ -198,10 +198,14 @@ def run_files(
     case_map: str | Path | None = None,
     csv_map: str | Path | None = None,
     cases_path: str | Path | None = None,
+    agent_field_map: str | Path | None = None,
+    human_field_map: str | Path | None = None,
 ) -> RunResult:
     """Load files, evaluate, and return the result (report writing is separate)."""
 
-    agent = load_input(agent_path, source=Source.AGENT, fmt=agent_format)
+    agent = load_input(
+        agent_path, source=Source.AGENT, fmt=agent_format, field_map=agent_field_map
+    )
     human = load_input(
         human_path,
         source=Source.HUMAN,
@@ -209,6 +213,7 @@ def run_files(
         case_id_field=case_id_field,
         case_map=case_map,
         csv_map=csv_map,
+        field_map=human_field_map,
     )
     baseline = None
     if baseline_path is not None:

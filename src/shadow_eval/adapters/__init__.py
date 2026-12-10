@@ -69,6 +69,7 @@ def load_input(
     case_id_field: str | None = None,
     case_map: str | Path | None = None,
     csv_map: str | Path | None = None,
+    field_map: str | Path | None = None,
 ) -> LoadedInput:
     """Load one side of the comparison.
 
@@ -81,8 +82,10 @@ def load_input(
         raise AdapterError(
             f"unknown format {resolved!r}; choose one of {', '.join(SUPPORTED_FORMATS)}"
         )
+    if field_map is not None and resolved != "jsonl":
+        raise AdapterError(f"{path}: JSONL field maps require JSONL input")
     if resolved == "jsonl":
-        loaded = load_jsonl(path, source=source)
+        loaded = load_jsonl(path, source=source, field_map=field_map)
     elif resolved == "csv":
         loaded = load_csv(path, source=source, column_map=csv_map)
     else:

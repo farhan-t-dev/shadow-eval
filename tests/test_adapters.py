@@ -73,6 +73,55 @@ def test_jsonl_rejects_missing_required_key(tmp_path: Path) -> None:
         load_input(path, source=Source.HUMAN)
 
 
+def test_jsonl_field_map_extracts_only_selected_paths(tmp_path: Path) -> None:
+    record = {
+        "case_id": "c1",
+        "action_type": "reply",
+        "target": "chat",
+        "visible": True,
+        "payload": {"message": {"body": "Hello", "note": "unmapped"}, "amount": None},
+    }
+    path = write_jsonl(tmp_path / "agent.jsonl", [record])
+    mapping = tmp_path / "fields.yaml"
+    mapping.write_text(
+        "fields:\n  text: payload.message.body\n  amount: payload.amount\n", encoding="utf-8"
+    )
+
+    assert load_input(path, source=Source.AGENT).actions[0].fields == {"visible": True}
+    action = load_input(path, source=Source.AGENT, field_map=mapping).actions[0]
+    assert action.fields == {"text": "Hello", "amount": None, "visible": True}
+    assert action.raw == record
+
+
+@pytest.mark.parametrize(
+    ("record_fields", "message"),
+    [
+        ({"payload": {}}, "missing mapped path"),
+        ({"payload": 1}, "missing mapped path"),
+        ({"payload": {"text": []}}, "must contain a scalar"),
+        ({"payload": {"text": {}}}, "must contain a scalar"),
+        ({"payload": {"text": "hi"}, "text": "original"}, "collides"),
+        ({"payload": {"text": "hi"}, "fields": {"text": None}}, "collides"),
+        ({"payload": {"text": "hi"}, "text": {}}, "collides"),
+    ],
+)
+def test_jsonl_field_map_rejects_bad_rows(
+    tmp_path: Path, record_fields: dict, message: str
+) -> None:
+    path = write_jsonl(
+        tmp_path / "agent.jsonl",
+        [
+            {"_type": "metadata", "synthetic": True},
+            {"case_id": "c1", "action_type": "reply", "target": "chat", **record_fields},
+        ],
+    )
+    mapping = tmp_path / "fields.yaml"
+    mapping.write_text("fields:\n  text: payload.text\n", encoding="utf-8")
+
+    with pytest.raises(AdapterError, match=rf"agent\.jsonl:2: .*{message}"):
+        load_input(path, source=Source.AGENT, field_map=mapping)
+
+
 def test_csv_default_mapping_keeps_extra_columns_as_fields(tmp_path: Path) -> None:
     path = tmp_path / "human.csv"
     path.write_text(

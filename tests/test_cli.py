@@ -70,6 +70,45 @@ def test_run_with_cases_manifest_counts_no_action_cases(tmp_path: Path) -> None:
     assert payload["metrics"]["no_action_cases"] == 1
 
 
+def test_jsonl_field_maps_work_for_both_cli_inputs_and_validate(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    maps = {}
+    for side, container in (("agent", "payload"), ("human", "message")):
+        records = [
+            json.loads(line) for line in paths[side].read_text(encoding="utf-8").splitlines()
+        ]
+        for record in records:
+            if "text" in record:
+                record[container] = {"body": record.pop("text")}
+        write_jsonl(paths[side], records)
+        maps[side] = tmp_path / f"{side}-map.yaml"
+        maps[side].write_text(f"fields:\n  text: {container}.body\n", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [
+            "run",
+            "--agent", str(paths["agent"]),
+            "--human", str(paths["human"]),
+            "--agent-field-map", str(maps["agent"]),
+            "--human-field-map", str(maps["human"]),
+            "--policy", str(paths["policy"]),
+            "--thresholds", str(paths["thresholds"]),
+            "--normalizers", str(paths["normalizers"]),
+            "--out", str(tmp_path / "out"),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    payload = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    assert payload["metrics"]["match"]["rate"] == 1
+
+    result = runner.invoke(
+        app, ["validate", str(paths["human"]), "--field-map", str(maps["agent"])]
+    )
+    assert result.exit_code == 1, result.output
+    assert "human.jsonl:2: missing mapped path 'payload.body'" in result.output
+
+
 def test_run_returns_one_for_failing_verdict(tmp_path: Path) -> None:
     paths = basic_files(tmp_path)
     agent = write_jsonl(

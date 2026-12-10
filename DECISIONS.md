@@ -10,6 +10,7 @@ are called out rather than presented as fact.
 - Pydantic v2 models for actions, configs, metrics and reports — validation at input boundaries plus JSON serialisation.
 - `Action.fields` accepts scalars only — nested payloads stay in `raw` so comparisons and redaction remain predictable.
 - JSONL metadata is a line with `"_type": "metadata"` — no sidecar needed for the common format, and it can carry `synthetic`/`agent_model`.
+- Explicit JSONL field maps reject missing paths and destination collisions so a configured comparison cannot silently omit or replace a field.
 - CSV metadata uses `<file>.meta.json` — CSV has no natural metadata row.
 - Unknown scalar top-level JSONL/CSV keys become fields; an explicit `fields` object wins — accommodates flat exports without hiding data.
 - A record whose declared `source` conflicts with the adapter side is rejected — mixing sides silently would corrupt alignment.
