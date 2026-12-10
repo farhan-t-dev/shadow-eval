@@ -11,6 +11,7 @@ import math
 import random
 from collections import Counter
 from collections.abc import Collection, Iterable
+from itertools import combinations
 
 from shadow_eval.align import align
 from shadow_eval.classify import classify_pairs
@@ -24,6 +25,9 @@ from shadow_eval.models import (
     Label,
     Metrics,
     RateEstimate,
+    ReviewerAgreement,
+    ReviewerBaseline,
+    ReviewerComparison,
 )
 
 Z_95 = 1.959963984540054
@@ -139,6 +143,43 @@ def human_baseline(
         labels={label.value: labels.get(label.value, 0) for label in Label},
         match=match,
         warning=warning,
+    )
+
+
+def reviewer_baseline(
+    logs: list[tuple[str, list[Action]]],
+    *,
+    normalizers: NormalizerConfig,
+    judge: Judge,
+) -> ReviewerBaseline:
+    """Compare each unordered reviewer pair and pool counts across peers."""
+    matched: Counter[int] = Counter()
+    aligned: Counter[int] = Counter()
+    unaligned: Counter[int] = Counter()
+    pairs: list[ReviewerComparison] = []
+    for (left, (_, primary)), (right, (_, peer)) in combinations(enumerate(logs, 1), 2):
+        result = human_baseline(primary, peer, normalizers=normalizers, judge=judge)
+        pairs.append(ReviewerComparison(left=left, right=right, comparison=result))
+        for reviewer in (left, right):
+            matched[reviewer] += result.match.count
+            aligned[reviewer] += result.aligned_pairs
+            unaligned[reviewer] += result.labels["extra"] + result.labels["missed"]
+    return ReviewerBaseline(
+        reviewers=[
+            ReviewerAgreement(
+                reviewer=reviewer,
+                file=name,
+                match=RateEstimate(
+                    count=matched[reviewer],
+                    denominator=aligned[reviewer],
+                    rate=matched[reviewer] / aligned[reviewer] if aligned[reviewer] else None,
+                    method="pooled_pairwise",
+                ),
+                unaligned=unaligned[reviewer],
+            )
+            for reviewer, (name, _) in enumerate(logs, 1)
+        ],
+        pairs=pairs,
     )
 
 

@@ -125,6 +125,8 @@ def build_payload(
         "warnings": evaluation.warnings,
         "notes": evaluation.notes,
     }
+    if evaluation.reviewer_baseline is not None:
+        payload["reviewer_baseline"] = evaluation.reviewer_baseline.model_dump(mode="json")
     return redact_data(payload) if redact else payload
 
 
@@ -267,6 +269,30 @@ def render_markdown(payload: dict[str, Any]) -> str:
         )
         if baseline.get("warning"):
             lines.append(f"- Warning: {baseline['warning']}")
+        lines.append("")
+
+    panel = payload.get("reviewer_baseline")
+    if panel:
+        lines.extend([
+            "### Reviewer agreement", "",
+            "| Reviewer | File | Pooled peer match rate | Unaligned actions |",
+            "| --- | --- | --- | ---: |",
+        ])
+        for row in panel["reviewers"]:
+            lines.append(
+                f"| {row['reviewer']} | {_md(row['file'])} | {_rate_text(row['match'])} "
+                f"| {row['unaligned']} |"
+            )
+        lines.extend([
+            "", "| Reviewer pair | Cases | Match rate | Warning |",
+            "| --- | ---: | --- | --- |",
+        ])
+        for pair in panel["pairs"]:
+            comparison = pair["comparison"]
+            lines.append(
+                f"| {pair['left']} and {pair['right']} | {comparison['cases']} "
+                f"| {_rate_text(comparison['match'])} | {_md(comparison['warning'] or '—')} |"
+            )
         lines.append("")
 
     lines.extend(["## Thresholds", "", "| Threshold | Value |", "| --- | --- |"])

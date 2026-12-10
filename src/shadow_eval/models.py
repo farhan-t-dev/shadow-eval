@@ -134,6 +134,24 @@ class BaselineResult(BaseModel):
     warning: str | None = None
 
 
+class ReviewerComparison(BaseModel):
+    left: int
+    right: int
+    comparison: BaselineResult
+
+
+class ReviewerAgreement(BaseModel):
+    reviewer: int
+    file: str
+    match: RateEstimate
+    unaligned: int
+
+
+class ReviewerBaseline(BaseModel):
+    reviewers: list[ReviewerAgreement]
+    pairs: list[ReviewerComparison]
+
+
 class CanarySample(BaseModel):
     seed: int
     fraction: float
@@ -193,6 +211,7 @@ class Evaluation(BaseModel):
     human_metadata: InputMetadata
     judge_name: str
     judge_model: str | None = None
+    reviewer_baseline: ReviewerBaseline | None = None
     seed: int
     warnings: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

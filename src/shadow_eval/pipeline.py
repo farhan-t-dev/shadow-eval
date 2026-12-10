@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -15,8 +16,9 @@ from shadow_eval.config import (
     load_policy,
     load_thresholds,
 )
+from shadow_eval.exceptions import AdapterError
 from shadow_eval.judge import Judge, NullJudge, judge_warnings
-from shadow_eval.metrics import compute_metrics, human_baseline
+from shadow_eval.metrics import compute_metrics, human_baseline, reviewer_baseline
 from shadow_eval.models import (
     Action,
     Evaluation,
@@ -88,6 +90,7 @@ def evaluate(
     human_metadata: InputMetadata | None = None,
     notes: list[str] | None = None,
     manifest_cases: list[str] | None = None,
+    reviewer_logs: list[tuple[str, list[Action]]] | None = None,
 ) -> Evaluation:
     """Evaluate in-memory actions without touching the filesystem or network."""
 
@@ -115,6 +118,11 @@ def evaluate(
             normalizers=normalizers,
             judge=judge,
         )
+    panel = (
+        reviewer_baseline(reviewer_logs, normalizers=normalizers, judge=judge)
+        if reviewer_logs
+        else None
+    )
 
     metrics = compute_metrics(
         classified,
@@ -174,6 +182,7 @@ def evaluate(
         human_metadata=human_metadata,
         judge_name=judge.name,
         judge_model=judge.model_name,
+        reviewer_baseline=panel,
         seed=seed,
         warnings=warnings,
         notes=all_notes,
@@ -198,6 +207,7 @@ def run_files(
     case_map: str | Path | None = None,
     csv_map: str | Path | None = None,
     cases_path: str | Path | None = None,
+    reviewer_paths: Sequence[str | Path] | None = None,
 ) -> RunResult:
     """Load files, evaluate, and return the result (report writing is separate)."""
 
@@ -224,6 +234,31 @@ def run_files(
     notes = [*agent.notes, *human.notes]
     if baseline is not None:
         notes.extend(baseline.notes)
+    reviewer_logs = None
+    if reviewer_paths:
+        reviewer_logs = [(Path(human_path).name, human.actions)]
+        known_paths = {Path(human_path).resolve()}
+        if baseline_path is not None and baseline is not None:
+            candidate = Path(baseline_path).resolve()
+            if candidate in known_paths:
+                raise AdapterError(f"duplicate reviewer input {baseline_path}")
+            known_paths.add(candidate)
+            reviewer_logs.append((Path(baseline_path).name, baseline.actions))
+        for reviewer_path in reviewer_paths:
+            candidate = Path(reviewer_path).resolve()
+            if candidate in known_paths:
+                raise AdapterError(f"duplicate reviewer input {reviewer_path}")
+            known_paths.add(candidate)
+            reviewer = load_input(
+                reviewer_path,
+                source=Source.HUMAN,
+                fmt=baseline_format,
+                case_id_field=case_id_field,
+                case_map=case_map,
+                csv_map=csv_map,
+            )
+            reviewer_logs.append((Path(reviewer_path).name, reviewer.actions))
+            notes.extend(reviewer.notes)
     manifest_cases = (
         load_case_manifest(cases_path) if cases_path is not None else None
     )
@@ -241,6 +276,7 @@ def run_files(
         human_metadata=human.metadata,
         notes=notes,
         manifest_cases=manifest_cases,
+        reviewer_logs=reviewer_logs,
     )
     return RunResult(
         evaluation=evaluation,

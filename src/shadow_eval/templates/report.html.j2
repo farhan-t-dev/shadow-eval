@@ -253,6 +253,35 @@
       <p class="warnlist">{{ payload.metrics.baseline.warning }}</p>
       {% endif %}
       {% endif %}
+      {% if payload.reviewer_baseline %}
+      <h2>Reviewer agreement</h2>
+      <table>
+        <thead><tr><th scope="col">Reviewer</th><th scope="col">File</th><th scope="col">Pooled peer match rate</th><th scope="col">Unaligned actions</th></tr></thead>
+        <tbody>
+          {% for row in payload.reviewer_baseline.reviewers %}
+          <tr>
+            <th scope="row">{{ row.reviewer }}</th><td>{{ row.file }}</td>
+            <td>{{ row.match.rate | pct }} ({{ row.match.count }}/{{ row.match.denominator }})</td>
+            <td>{{ row.unaligned }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th scope="col">Reviewer pair</th><th scope="col">Cases</th><th scope="col">Match rate</th><th scope="col">Warning</th></tr></thead>
+        <tbody>
+          {% for pair in payload.reviewer_baseline.pairs %}
+          {% set comparison = pair.comparison %}
+          <tr>
+            <th scope="row">{{ pair.left }} and {{ pair.right }}</th>
+            <td>{{ comparison.cases }}</td>
+            <td>{{ comparison.match.rate | pct }} ({{ comparison.match.count }}/{{ comparison.match.denominator }})</td>
+            <td>{{ comparison.warning or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
     </div>
   </section>
 

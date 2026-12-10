@@ -129,6 +129,7 @@ Useful `run` options:
 - `--normalizers normalizers.yaml`
 - `--judge null|demo|llm` (default `null`)
 - `--human2 H2.jsonl` for a human-human baseline
+- `--reviewer R.jsonl` for an additional human log (repeatable)
 - `--seed 42` for the canary sample
 - `--no-redact` to keep emails and phone numbers in reports
 - `--human-format auto|jsonl|csv|foreguard`
@@ -346,6 +347,21 @@ unknown. Self-judging inflates agreement; do not ignore the warning.
 | Canary | Seeded random 5% of cases, minimum 1, chosen by sorted case id; the seed is recorded. |
 
 Intervals are uncertainty estimates, not guarantees.
+
+### Compare several human reviewers
+
+Add one or more `--reviewer` options to the normal `run` command. Reviewers
+are numbered in input order, beginning with `--human`, then `--human2` if
+present, then each `--reviewer`. Additional logs use `--baseline-format`.
+Using `--human2` alone still produces the two-log baseline.
+Each reviewer must supply a distinct input file when using `--reviewer`.
+
+The reports list every pair in reviewer order, using the normal one-to-one
+alignment. Each reviewer's reference is the set of all other reviewers. The
+pooled rate divides total identical or equivalent actions by total aligned
+pairs across those comparisons. A missing case or an unmatched action
+contributes to the unaligned count. A reviewer with zero aligned pairs has
+an undefined rate. Pairwise warnings flag comparisons below 20 cases.
 
 ## Thresholds and verdicts
 
