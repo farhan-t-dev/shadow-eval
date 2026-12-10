@@ -160,6 +160,11 @@ One JSON object per line:
 `shadow-eval validate FILE` parses one file and prints action/case counts and
 metadata.
 
+`shadow-eval validate FILE --json` writes one JSON object to stdout with
+`file` (path), `actions` (action count), `cases` (distinct case ID count),
+`synthetic` (boolean), `agent_model` (string or null), and `notes` (list of strings).
+Success exits 0. Parse errors go to stderr and exit 1.
+
 ### CSV (human side)
 
 Default columns: `case_id`, `action_type`, `target`, `timestamp`. Every other

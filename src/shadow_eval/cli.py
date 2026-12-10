@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import typer
@@ -177,6 +178,7 @@ def validate(
     case_id_field: str | None = typer.Option(None, "--case-id-field"),
     case_map: Path | None = typer.Option(None, "--case-map", exists=True),
     csv_map: Path | None = typer.Option(None, "--csv-map", exists=True),
+    json_output: bool = typer.Option(False, "--json", help="Print one JSON object"),
 ) -> None:
     """Parse and validate one input file without running the evaluation."""
 
@@ -217,9 +219,22 @@ def validate(
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
 
+    case_count = len({action.case_id for action in loaded.actions})
+    if json_output:
+        summary = {
+            "file": str(file),
+            "actions": len(loaded.actions),
+            "cases": case_count,
+            "synthetic": loaded.metadata.synthetic,
+            "agent_model": loaded.metadata.agent_model,
+            "notes": loaded.notes,
+        }
+        typer.echo(json.dumps(summary))
+        return
+
     typer.echo(f"File: {file}")
     typer.echo(f"Actions: {len(loaded.actions)}")
-    typer.echo(f"Cases: {len({action.case_id for action in loaded.actions})}")
+    typer.echo(f"Cases: {case_count}")
     typer.echo(f"Synthetic: {loaded.metadata.synthetic}")
     typer.echo(f"Agent model: {loaded.metadata.agent_model or 'unknown'}")
     for note in loaded.notes:

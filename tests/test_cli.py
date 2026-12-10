@@ -240,6 +240,30 @@ def test_validate_invalid_file_returns_one(tmp_path: Path) -> None:
     assert "error:" in result.output
 
 
+def test_validate_json_reports_counts_and_metadata(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    result = runner.invoke(app, ["validate", str(paths["agent"]), "--json"], color=True)
+    assert result.exit_code == 0, result.output
+    assert result.stderr == ""
+    assert json.loads(result.stdout) == {
+        "file": str(paths["agent"]),
+        "actions": 2,
+        "cases": 2,
+        "synthetic": True,
+        "agent_model": "agent-v1",
+        "notes": ["read 1 metadata line(s) from agent.jsonl"],
+    }
+
+
+def test_validate_json_keeps_parse_errors_on_stderr(tmp_path: Path) -> None:
+    path = tmp_path / "broken.jsonl"
+    path.write_text("{not json}\n", encoding="utf-8")
+    result = runner.invoke(app, ["validate", str(path), "--json"])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "broken.jsonl:1: invalid JSON" in result.stderr
+
+
 def test_demo_command_generates_and_reports(tmp_path: Path) -> None:
     result = runner.invoke(
         app,
