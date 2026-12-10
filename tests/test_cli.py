@@ -6,9 +6,17 @@ from pathlib import Path
 from helpers import basic_files, write_jsonl
 from typer.testing import CliRunner
 
+from shadow_eval import __version__
 from shadow_eval.cli import app
 
 runner = CliRunner()
+
+
+def test_version_reports_the_package_version() -> None:
+    result = runner.invoke(app, ["--version"])
+
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{__version__}\n"
 
 
 def test_run_writes_json_report_and_passes(tmp_path: Path) -> None:

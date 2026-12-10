@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from typer._click.exceptions import UsageError
 from typer.core import TyperGroup
 
+from shadow_eval import __version__
 from shadow_eval.adapters import load_input
 from shadow_eval.demo import run_demo
 from shadow_eval.exceptions import ConfigError, ShadowEvalError
@@ -41,6 +43,27 @@ app = typer.Typer(
     cls=_ExitCodeGroup,
     help="Compare agent proposals with human actions on the same cases.",
 )
+
+
+def _show_version(value: bool) -> None:
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_show_version,
+            is_eager=True,
+            help="Show the installed version and exit.",
+        ),
+    ] = False,
+) -> None:
+    """Apply options shared by all commands."""
 
 
 def _judge(name: str) -> NullJudge | LLMJudge | DemoJudge:
