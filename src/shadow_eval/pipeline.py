@@ -15,7 +15,7 @@ from shadow_eval.config import (
     load_policy,
     load_thresholds,
 )
-from shadow_eval.judge import Judge, NullJudge, judge_warnings
+from shadow_eval.judge import Judge, LLMJudge, NullJudge, judge_warnings
 from shadow_eval.metrics import compute_metrics, human_baseline
 from shadow_eval.models import (
     Action,
@@ -89,9 +89,11 @@ def evaluate(
     notes: list[str] | None = None,
     manifest_cases: list[str] | None = None,
 ) -> Evaluation:
-    """Evaluate in-memory actions without touching the filesystem or network."""
+    """Evaluate in-memory actions using the supplied judge."""
 
     judge = judge or NullJudge()
+    if isinstance(judge, LLMJudge):
+        judge.start_run()
     agent_metadata = agent_metadata or InputMetadata()
     human_metadata = human_metadata or InputMetadata()
 
@@ -174,6 +176,7 @@ def evaluate(
         human_metadata=human_metadata,
         judge_name=judge.name,
         judge_model=judge.model_name,
+        judge_statistics=judge.statistics if isinstance(judge, LLMJudge) else None,
         seed=seed,
         warnings=warnings,
         notes=all_notes,

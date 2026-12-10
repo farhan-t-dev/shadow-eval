@@ -223,6 +223,13 @@
           {% endif %}
           <tr><th scope="row">Agent model</th><td class="num">{{ payload.metadata.agent_model or "unknown" }}</td></tr>
           <tr><th scope="row">Judge</th><td class="num">{{ payload.metadata.judge }}</td></tr>
+          {% if payload.metadata.judge_statistics %}
+            {% set judge_stats = payload.metadata.judge_statistics %}
+            <tr><th scope="row">Judge HTTP attempts</th><td class="num">{{ judge_stats.requests }}</td></tr>
+            <tr><th scope="row">Judge retries</th><td class="num">{{ judge_stats.retries }}</td></tr>
+            <tr><th scope="row">Judge cache hits</th><td class="num">{{ judge_stats.cache_hits }}</td></tr>
+            <tr><th scope="row">Judge cache misses</th><td class="num">{{ judge_stats.cache_misses }}</td></tr>
+          {% endif %}
           <tr><th scope="row">Canary seed</th><td class="num">{{ payload.canary.seed }}</td></tr>
         </tbody>
       </table>

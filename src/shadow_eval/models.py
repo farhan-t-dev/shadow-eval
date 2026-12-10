@@ -193,6 +193,7 @@ class Evaluation(BaseModel):
     human_metadata: InputMetadata
     judge_name: str
     judge_model: str | None = None
+    judge_statistics: dict[str, int] | None = None
     seed: int
     warnings: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

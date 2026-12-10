@@ -323,6 +323,27 @@ export SHADOW_EVAL_JUDGE_MODEL=judge-model-name
 # Fallbacks: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL
 ```
 
+The optional judge settings are:
+
+| Variable | Default | Meaning |
+| --- | ---: | --- |
+| `SHADOW_EVAL_JUDGE_TIMEOUT` | 30 | Socket timeout in seconds per attempt |
+| `SHADOW_EVAL_JUDGE_MAX_RETRIES` | 2 | Additional attempts per comparison, from 0 to 8 |
+| `SHADOW_EVAL_JUDGE_MAX_REQUESTS` | 200 | HTTP attempt budget for the evaluation, including retries |
+
+Timeouts, HTTP 429 and HTTP 5xx are retried with randomized exponential delay,
+starting at up to half a second and capped at four seconds. Authentication
+failures, other request errors and invalid responses fail immediately.
+Exhausting retries or the request budget reports an error on stderr and exits 3.
+Successful reports include the judge model, HTTP attempts, retries, and cache
+hits and misses. A repeated comparison uses its cached verdict.
+
+Each request contains one field name and its two values. Separate requests
+keep unrelated comparisons out of the same model context, where their contents
+could influence each other's verdicts. The provider receives the compared
+values and may charge for each attempt. Report redaction applies at output time,
+so remove sensitive material from the compared values before enabling the judge.
+
 The agent model comes from input metadata (`agent_model`). shadow-eval warns
 loudly if the judge model equals the agent model or if the agent model is
 unknown. Self-judging inflates agreement; do not ignore the warning.
