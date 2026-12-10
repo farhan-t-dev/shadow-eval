@@ -79,7 +79,9 @@
     color: var(--ink);
   }
   .filters button:hover { border-color: var(--accent); }
+  .filters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .filters button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-heading { margin: 0 0 .45rem; }
   .filters button span { opacity: .75; margin-left: .25rem; font-variant-numeric: tabular-nums; }
   .filter-status { margin: .2rem 0 1rem; color: var(--muted); font-size: .78rem; }
   .case-card {
@@ -122,7 +124,7 @@
   }
   @media print {
     body { background: #fff; }
-    .filters, .filter-status { display: none; }
+    .filters, .filter-heading, .filter-status { display: none; }
     .case-card, .panel { border-color: #bbb; }
   }
 </style>
@@ -167,8 +169,8 @@
 
   <section class="grid">
     <div class="panel">
-      <h2>Summary</h2>
-      <table>
+      <h2 id="summary-heading">Summary</h2>
+      <table aria-labelledby="summary-heading">
         <tbody>
           <tr><th scope="row">Cases with actions</th><td class="num">{{ payload.metrics.cases }}</td></tr>
           <tr><th scope="row">Cases both</th><td class="num">{{ payload.metrics.cases_both }}</td></tr>
@@ -233,8 +235,8 @@
     </div>
 
     <div class="panel">
-      <h2>Labels</h2>
-      <table>
+      <h2 id="labels-heading">Labels</h2>
+      <table aria-labelledby="labels-heading">
         <thead><tr><th scope="col">Label</th><th scope="col" class="num">Count</th></tr></thead>
         <tbody>
           {% for label in payload.label_order %}
@@ -257,8 +259,8 @@
   </section>
 
   <section class="panel">
-    <h2>Thresholds</h2>
-    <table>
+    <h2 id="thresholds-heading">Thresholds</h2>
+    <table aria-labelledby="thresholds-heading">
       <thead><tr><th scope="col">Threshold</th><th scope="col" class="num">Value</th></tr></thead>
       <tbody>
         {% for key, value in payload.thresholds.items() %}
@@ -279,13 +281,16 @@
 
   <section>
     <h2>Cases</h2>
-    <div class="filters" role="group" aria-label="Filter cases by label">
+    <h3 class="filter-heading" id="filter-heading">Filter cases by label</h3>
+    <div class="filters" role="group" aria-labelledby="filter-heading">
       <button type="button" data-filter="all" class="active" aria-pressed="true">all <span>{{ cases | length }}</span></button>
       {% for label in payload.label_order %}
       <button type="button" data-filter="{{ label }}" aria-pressed="false">{{ label }} <span>{{ payload.metrics.labels[label] }}</span></button>
       {% endfor %}
     </div>
-    <p class="filter-status" id="filter-status" aria-live="polite"></p>
+    <p class="filter-status" id="filter-status" aria-live="polite" aria-atomic="true">
+      {{ cases | length }} of {{ cases | length }} cases shown
+    </p>
 
     {% for case in cases %}
     <article class="case-card" data-labels="{{ case.labels | join(' ') }}">
@@ -304,7 +309,7 @@
           {% for reason in pair.reasons %}<li>{{ reason }}</li>{% endfor %}
         </ul>
         {% endif %}
-        <table class="diff-table">
+        <table class="diff-table" aria-label="Case {{ case.case_id }}, comparison {{ loop.index }}">
           <thead>
             <tr><th scope="col">Field</th><th scope="col">Agent</th><th scope="col">Human</th></tr>
           </thead>
@@ -366,7 +371,7 @@
       card.hidden = !show;
       if (show) { visible += 1; }
     });
-    status.textContent = visible + " case(s) shown";
+    status.textContent = visible + " of " + cards.length + " cases shown";
   }
   buttons.forEach(function (button) {
     button.addEventListener("click", function () { apply(button.dataset.filter, button); });

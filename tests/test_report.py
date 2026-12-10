@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 from helpers import basic_files, write_jsonl
@@ -174,6 +175,44 @@ def test_write_reports_creates_all_formats(tmp_path: Path) -> None:
     assert "case-1" not in html  # case id is c1, not a fabricated example
     assert "c1" in html
     assert "http://" not in html and "https://" not in html
+
+
+def test_rendered_report_names_filters_tables_and_diff_headers(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    result = run_files(
+        agent_path=paths["agent"],
+        human_path=paths["human"],
+        policy_path=paths["policy"],
+        thresholds_path=paths["thresholds"],
+    )
+    html = render_html(build_payload(result))
+    elements = []
+
+    class Tags(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            elements.append((tag, dict(attrs)))
+
+    Tags().feed(html)
+    ids = {attrs["id"] for _, attrs in elements if "id" in attrs}
+    tables = [attrs for tag, attrs in elements if tag == "table"]
+    assert all(attrs.get("aria-label") or attrs.get("aria-labelledby") in ids for attrs in tables)
+    assert any(attrs.get("class") == "diff-table" for attrs in tables)
+    assert all(attrs.get("scope") in {"row", "col"} for tag, attrs in elements if tag == "th")
+    assert ("h3", {"class": "filter-heading", "id": "filter-heading"}) in elements
+    assert any(
+        attrs.get("role") == "group" and attrs.get("aria-labelledby") == "filter-heading"
+        for tag, attrs in elements
+        if tag == "div"
+    )
+    filters = [attrs for tag, attrs in elements if tag == "button" and "data-filter" in attrs]
+    active = [attrs["data-filter"] for attrs in filters if attrs.get("aria-pressed") == "true"]
+    assert active == ["all"]
+    status = next(attrs for _, attrs in elements if attrs.get("id") == "filter-status")
+    assert status["aria-live"] == "polite"
+    assert status["aria-atomic"] == "true"
+    assert ".filters button:focus-visible" in html
+    assert 'button.setAttribute("aria-pressed", isActive ? "true" : "false")' in html
+    assert 'status.textContent = visible + " of " + cards.length + " cases shown"' in html
 
 
 def test_render_html_escapes_values(tmp_path: Path) -> None:
