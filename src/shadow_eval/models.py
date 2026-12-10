@@ -126,6 +126,15 @@ class RateEstimate(BaseModel):
     method: str = "wilson"
 
 
+class CaseBootstrapInterval(BaseModel):
+    method: str = "case_bootstrap_percentile"
+    seed: int
+    iterations: int
+    resamples_used: int
+    lower: float | None = None
+    upper: float | None = None
+
+
 class BaselineResult(BaseModel):
     cases: int
     aligned_pairs: int
@@ -155,6 +164,8 @@ class Metrics(BaseModel):
     unsafe: RateEstimate
     missed: RateEstimate
     extra: RateEstimate
+    missed_bootstrap: CaseBootstrapInterval | None = None
+    extra_bootstrap: CaseBootstrapInterval | None = None
     uncompared: RateEstimate | None = None
     canary: CanarySample
     baseline: BaselineResult | None = None

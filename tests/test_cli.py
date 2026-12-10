@@ -36,6 +36,14 @@ def test_run_writes_json_report_and_passes(tmp_path: Path) -> None:
     assert (tmp_path / "out" / "report.json").is_file()
     assert (tmp_path / "out" / "report.md").is_file()
     assert (tmp_path / "out" / "report.html").is_file()
+    report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    assert report["metrics"]["missed"]["method"] == "wilson"
+    assert report["metrics"]["missed_bootstrap"]["method"] == "case_bootstrap_percentile"
+    assert report["metrics"]["extra_bootstrap"]["method"] == "case_bootstrap_percentile"
+    for suffix in ("md", "html"):
+        assert "case bootstrap" in (
+            tmp_path / "out" / f"report.{suffix}"
+        ).read_text(encoding="utf-8")
 
 
 def test_run_with_cases_manifest_counts_no_action_cases(tmp_path: Path) -> None:

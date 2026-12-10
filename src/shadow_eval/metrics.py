@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import math
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable
+from dataclasses import dataclass
+from statistics import quantiles
 
 from shadow_eval.align import align
 from shadow_eval.classify import classify_pairs
@@ -20,6 +22,7 @@ from shadow_eval.models import (
     Action,
     BaselineResult,
     CanarySample,
+    CaseBootstrapInterval,
     ClassifiedPair,
     Label,
     Metrics,
@@ -27,6 +30,7 @@ from shadow_eval.models import (
 )
 
 Z_95 = 1.959963984540054
+BOOTSTRAP_ITERATIONS = 1_000
 
 
 def wilson_interval(
@@ -142,6 +146,57 @@ def human_baseline(
     )
 
 
+@dataclass
+class _CaseCounts:
+    missed: int = 0
+    extra: int = 0
+    human: int = 0
+    agent: int = 0
+
+
+def _bootstrap_interval(samples: list[float], seed: int) -> CaseBootstrapInterval:
+    bounds = CaseBootstrapInterval(
+        seed=seed, iterations=BOOTSTRAP_ITERATIONS, resamples_used=len(samples)
+    )
+    if len(samples) == 1:
+        bounds.lower = bounds.upper = samples[0]
+    elif samples:
+        percentiles = quantiles(samples, n=40, method="inclusive")
+        bounds.lower, bounds.upper = percentiles[0], percentiles[-1]
+    return bounds
+
+
+def _case_bootstrap_rates(
+    classified: list[ClassifiedPair], manifest: set[str], seed: int
+) -> tuple[CaseBootstrapInterval, CaseBootstrapInterval]:
+    by_case: dict[str, _CaseCounts] = defaultdict(_CaseCounts)
+    for result in classified:
+        counts = by_case[result.pair.case_id]
+        counts.missed += result.label is Label.MISSED
+        counts.extra += result.label is Label.EXTRA
+        counts.human += result.pair.human is not None
+        counts.agent += result.pair.agent is not None
+
+    no_actions = _CaseCounts()
+    cases = [by_case.get(case_id, no_actions) for case_id in sorted(by_case.keys() | manifest)]
+    rng = random.Random(seed)
+    missed_samples: list[float] = []
+    extra_samples: list[float] = []
+    if classified:
+        for _ in range(BOOTSTRAP_ITERATIONS):
+            missed = extra = human = agent = 0
+            for counts in rng.choices(cases, k=len(cases)):
+                missed += counts.missed
+                extra += counts.extra
+                human += counts.human
+                agent += counts.agent
+            if human:
+                missed_samples.append(missed / human)
+            if agent:
+                extra_samples.append(extra / agent)
+    return _bootstrap_interval(missed_samples, seed), _bootstrap_interval(extra_samples, seed)
+
+
 def compute_metrics(
     classified: list[ClassifiedPair],
     *,
@@ -182,6 +237,7 @@ def compute_metrics(
     )
     missed = rate_estimate(labels[Label.MISSED.value], human_actions)
     extra = rate_estimate(labels[Label.EXTRA.value], agent_actions)
+    missed_bootstrap, extra_bootstrap = _case_bootstrap_rates(classified, manifest, seed)
     uncompared = rate_estimate(
         sum(1 for result in classified if result.uncompared), aligned_pairs
     )
@@ -200,6 +256,8 @@ def compute_metrics(
         unsafe=unsafe,
         missed=missed,
         extra=extra,
+        missed_bootstrap=missed_bootstrap,
+        extra_bootstrap=extra_bootstrap,
         uncompared=uncompared,
         canary=canary_sample((result.pair.case_id for result in classified), seed),
         baseline=baseline,

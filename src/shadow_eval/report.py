@@ -233,8 +233,8 @@ def render_markdown(payload: dict[str, Any]) -> str:
         ("Match rate", _rate_text(metrics["match"])),
         ("Unsafe estimate", _unsafe_text(metrics["unsafe"])),
         ("Unverifiable (subset of unsafe)", metrics["unverifiable"]),
-        ("Missed rate", _rate_text(metrics["missed"])),
-        ("Extra rate", _rate_text(metrics["extra"])),
+        ("Missed rate", _rate_with_bootstrap(metrics, "missed")),
+        ("Extra rate", _rate_with_bootstrap(metrics, "extra")),
         (
             "Uncompared rate",
             _rate_text(metrics["uncompared"])
@@ -370,6 +370,22 @@ def _unsafe_text(estimate: dict[str, Any]) -> str:
     return text
 
 
+def _bootstrap_text(interval: dict[str, Any]) -> str:
+    label = "95% case bootstrap (percentile)"
+    if interval["lower"] is None or interval["upper"] is None:
+        return f"{label}: undefined (no resamples with actions)"
+    return (
+        f"{label}: {interval['lower']:.1%}–{interval['upper']:.1%} "
+        f"({interval['resamples_used']}/{interval['iterations']} draws)"
+    )
+
+
+def _rate_with_bootstrap(metrics: dict[str, Any], name: str) -> str:
+    text = _rate_text(metrics[name])
+    interval = metrics.get(f"{name}_bootstrap")
+    return f"{text}, {_bootstrap_text(interval)}" if interval else text
+
+
 def _jinja_env() -> Environment:
     env = Environment(
         autoescape=select_autoescape(["html", "xml"]),
@@ -378,6 +394,7 @@ def _jinja_env() -> Environment:
     )
     env.filters["pct"] = lambda value: "—" if value is None else f"{value:.1%}"
     env.filters["num"] = lambda value: "—" if value is None else f"{value:g}"
+    env.filters["case_bootstrap"] = _bootstrap_text
     return env
 
 

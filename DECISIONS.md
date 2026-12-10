@@ -39,3 +39,4 @@ are called out rather than presented as fact.
 - Canary selection sorts case ids, uses `math.ceil(5%)` with a minimum of one, and records the seed — deterministic and reproducible.
 - Baseline warnings trigger below 20 cases — a fixed, documented heuristic matching the spec's warning requirement.
 - Unsafe policy lists are compared after the same identifier normalisation as action types/targets — avoids case/whitespace false negatives.
+- Missed and extra rates include seeded case-bootstrap intervals to preserve within-case dependence while retaining the Wilson fields.

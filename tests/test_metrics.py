@@ -125,6 +125,50 @@ def test_compute_metrics_derives_action_counts_from_pairs() -> None:
     assert metrics.human_actions == 2
 
 
+def test_case_bootstrap_preserves_clustered_action_counts() -> None:
+    rows = [classified(Label.IDENTICAL, "small")]
+    rows += [classified(Label.MISSED, "large")] * 9
+    rows += [classified(Label.EXTRA, "large")] * 9
+    metrics = compute_metrics(rows, seed=42)
+    reversed_metrics = compute_metrics(list(reversed(rows)), seed=42)
+
+    for point, interval, reversed_interval in (
+        (metrics.missed, metrics.missed_bootstrap, reversed_metrics.missed_bootstrap),
+        (metrics.extra, metrics.extra_bootstrap, reversed_metrics.extra_bootstrap),
+    ):
+        assert point.rate == 0.9
+        assert point.method == "wilson"
+        assert interval == reversed_interval
+        assert interval.method == "case_bootstrap_percentile"
+        assert interval.lower == 0.0
+        assert interval.upper == 1.0
+        assert interval.resamples_used == interval.iterations == 1_000
+
+
+def test_case_bootstrap_balanced_cases_preserve_the_rate() -> None:
+    rows = [
+        classified(label, case)
+        for case in ("a", "b")
+        for label in (Label.IDENTICAL, Label.MISSED, Label.EXTRA)
+    ]
+    metrics = compute_metrics(rows, seed=7)
+
+    for interval in (metrics.missed_bootstrap, metrics.extra_bootstrap):
+        assert interval.lower == interval.upper == 0.5
+
+
+def test_case_bootstrap_reports_undefined_for_empty_denominators() -> None:
+    metrics = compute_metrics([], seed=7, manifest_cases={"c1", "c2"})
+    for interval in (metrics.missed_bootstrap, metrics.extra_bootstrap):
+        assert interval.lower is None and interval.upper is None
+        assert interval.resamples_used == 0
+
+    metrics = compute_metrics([classified(Label.EXTRA)], seed=7, manifest_cases={"empty"})
+    assert metrics.missed_bootstrap.resamples_used == 0
+    assert metrics.extra_bootstrap.lower == metrics.extra_bootstrap.upper == 1.0
+    assert 0 < metrics.extra_bootstrap.resamples_used < metrics.extra_bootstrap.iterations
+
+
 def test_compute_metrics_case_coverage() -> None:
     results = [
         classified(Label.IDENTICAL, "both"),

@@ -202,14 +202,26 @@
             <th scope="row">Missed rate</th>
             <td class="num">
               {{ payload.metrics.missed.rate | pct }}
-              <span class="ci">{{ payload.metrics.missed.count }}/{{ payload.metrics.missed.denominator }}</span>
+              <span class="ci">{{ payload.metrics.missed.count }}/{{ payload.metrics.missed.denominator }}
+              {% if payload.metrics.missed.lower is not none %}
+                · 95% Wilson {{ payload.metrics.missed.lower | pct }}–{{ payload.metrics.missed.upper | pct }}
+              {% endif %}</span>
+              {% if payload.metrics.missed_bootstrap %}
+                <span class="ci">{{ payload.metrics.missed_bootstrap | case_bootstrap }}</span>
+              {% endif %}
             </td>
           </tr>
           <tr>
             <th scope="row">Extra rate</th>
             <td class="num">
               {{ payload.metrics.extra.rate | pct }}
-              <span class="ci">{{ payload.metrics.extra.count }}/{{ payload.metrics.extra.denominator }}</span>
+              <span class="ci">{{ payload.metrics.extra.count }}/{{ payload.metrics.extra.denominator }}
+              {% if payload.metrics.extra.lower is not none %}
+                · 95% Wilson {{ payload.metrics.extra.lower | pct }}–{{ payload.metrics.extra.upper | pct }}
+              {% endif %}</span>
+              {% if payload.metrics.extra_bootstrap %}
+                <span class="ci">{{ payload.metrics.extra_bootstrap | case_bootstrap }}</span>
+              {% endif %}
             </td>
           </tr>
           {% if payload.metrics.uncompared %}
