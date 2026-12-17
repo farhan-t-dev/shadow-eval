@@ -1,0 +1,46 @@
+[
+  {
+    "input": "Emails a@example.invalid and b@example.invalid; phones +1 202 555 0101, (202) 555-0102",
+    "expected": "Emails [REDACTED_EMAIL] and [REDACTED_EMAIL]; phones [REDACTED_PHONE], [REDACTED_PHONE]"
+  },
+  {
+    "input": "Call +1 202 555 0101 x89",
+    "expected": "Call [REDACTED_PHONE]"
+  },
+  {
+    "input": "Call 202.555.0102",
+    "expected": "Call [REDACTED_PHONE]"
+  },
+  {
+    "input": "Call ２０２５５５０１０３",
+    "expected": "Call [REDACTED_PHONE]"
+  },
+  {
+    "input": "2026-12-03 202-555-0101",
+    "expected": "2026-12-03 [REDACTED_PHONE]"
+  },
+  {
+    "input": "2026-12-03 - 2026-12-04",
+    "expected": "2026-12-03 - 2026-12-04"
+  },
+  {
+    "input": "2026-12-03T12:00:00Z to 2026-12-04T13:00:00Z",
+    "expected": "2026-12-03T12:00:00Z to 2026-12-04T13:00:00Z"
+  },
+  {
+    "input": "amount 12345.67",
+    "expected": "amount 12345.67"
+  },
+  {
+    "input": "id 1234567890123456",
+    "expected": "id 1234567890123456"
+  },
+  {
+    "input": "id 12345",
+    "expected": "id 12345"
+  },
+  {
+    "input": "id 1234567890",
+    "expected": "id [REDACTED_PHONE]"
+  }
+]
