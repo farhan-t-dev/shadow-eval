@@ -426,6 +426,12 @@ are redacted by default in **all** report formats. Redaction is a best-effort
 safety net, not a guarantee; use `--no-redact` only when you understand the
 data.
 
+Phone extensions marked `x`, `ext` or `#` are included when recognized. ISO
+dates/datetimes and ordinary dot-decimal amounts with two fractional digits
+are preserved. Numeric identifiers of 7–15 digits can be mistaken for phones;
+longer or shorter phone-like strings and unusual formats can be missed. JSON
+keys are intentionally unchanged, so do not put sensitive data in keys.
+
 ## Demo dataset
 
 `examples/helpdesk/` contains a seeded generator and a README. Everything it
