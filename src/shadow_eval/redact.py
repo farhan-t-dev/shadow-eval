@@ -11,7 +11,12 @@ import re
 from typing import Any
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-PHONE_CANDIDATE_RE = re.compile(r"(?<![\w])\+?\d[\d\s().-]{5,}\d(?![\w])")
+PHONE_CANDIDATE_RE = re.compile(
+    r"(?<!\w)(?P<core>\+?(?:\(\d+\)|\d)[\d \t().-]{5,}\d)(?!\w)"
+    r"(?:[ \t]*(?:ext\.?|x|#)[ \t]*\d{1,8}(?!\w))?",
+    re.IGNORECASE,
+)
+DECIMAL_AMOUNT_RE = re.compile(r"\d+\.\d{2}")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ISO_DATETIME_RE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}"
@@ -23,26 +28,27 @@ EMAIL_TOKEN = "[REDACTED_EMAIL]"
 PHONE_TOKEN = "[REDACTED_PHONE]"
 
 
-def _replace_phone(match: re.Match[str], protected: list[tuple[int, int]]) -> str:
-    if any(start <= match.start() < end for start, end in protected):
-        return match.group(0)
-    text = match.group(0)
-    digits = DIGITS_RE.sub("", text)
+def _replace_phone(match: re.Match[str]) -> str:
+    core = match.group("core")
+    digits = DIGITS_RE.sub("", core)
     if len(digits) < 7 or len(digits) > 15:
-        return text
-    if ISO_DATE_RE.match(text.strip()):
-        return text
+        return match.group(0)
+    if ISO_DATE_RE.fullmatch(core) or DECIMAL_AMOUNT_RE.fullmatch(core):
+        return match.group(0)
     return PHONE_TOKEN
 
 
 def redact_text(value: str) -> str:
     without_email = EMAIL_RE.sub(EMAIL_TOKEN, value)
-    protected = [
-        (match.start(), match.end()) for match in ISO_DATETIME_RE.finditer(without_email)
-    ]
-    return PHONE_CANDIDATE_RE.sub(
-        lambda match: _replace_phone(match, protected), without_email
-    )
+    parts = []
+    cursor = 0
+    # Process only the gaps so a protected date cannot hide a nearby phone.
+    for match in ISO_DATETIME_RE.finditer(without_email):
+        parts.append(PHONE_CANDIDATE_RE.sub(_replace_phone, without_email[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(PHONE_CANDIDATE_RE.sub(_replace_phone, without_email[cursor:]))
+    return "".join(parts)
 
 
 def redact_data(value: Any) -> Any:
