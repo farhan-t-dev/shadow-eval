@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from shadow_eval.redact import EMAIL_TOKEN, PHONE_TOKEN, redact_data, redact_text
 
 
@@ -40,3 +43,17 @@ def test_redacts_nested_structures() -> None:
     assert redacted["items"][0]["phone"] == PHONE_TOKEN
     assert redacted["count"] == 3
     assert redacted["items"][1] == "plain"
+
+
+def test_redaction_gold_cases() -> None:
+    path = Path(__file__).parent / "gold" / "redaction_cases.json"
+    for case in json.loads(path.read_text(encoding="utf-8")):
+        assert redact_text(case["input"]) == case["expected"], case["input"]
+
+
+def test_keys_are_intentionally_unchanged() -> None:
+    key = "a@example.invalid"
+    phone = "202-555-0101"
+    assert redact_data({key: {phone: [key, phone]}}) == {
+        key: {phone: [EMAIL_TOKEN, PHONE_TOKEN]}
+    }
