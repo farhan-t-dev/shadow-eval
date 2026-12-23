@@ -12,6 +12,7 @@ from typer.core import TyperGroup
 
 from shadow_eval import __version__
 from shadow_eval.adapters import load_input
+from shadow_eval.config import load_reviewer_config
 from shadow_eval.demo import run_demo
 from shadow_eval.exceptions import ConfigError, ShadowEvalError
 from shadow_eval.judge import DemoJudge, LLMJudge, NullJudge
@@ -121,6 +122,9 @@ def run(
         None, "--normalizers", help="Normaliser config YAML"
     ),
     judge_name: str = typer.Option("null", "--judge", help="null, demo or llm"),
+    reviewer_config: Path | None = typer.Option(
+        None, "--reviewer-config", help="YAML describing individual reviewer formats and maps."
+    ),
     seed: int = typer.Option(42, "--seed", help="Canary seed"),
     redact: bool = typer.Option(True, "--redact/--no-redact", help="Redact emails and phones"),
     baseline: Path | None = typer.Option(
@@ -164,6 +168,7 @@ def run(
             seed=seed,
             baseline_path=baseline,
             reviewer_paths=reviewers,
+            reviewer_inputs=load_reviewer_config(reviewer_config) if reviewer_config else None,
             agent_format=agent_format,
             human_format=human_format,
             baseline_format=baseline_format,

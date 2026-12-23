@@ -465,7 +465,27 @@ Add one or more `--reviewer` options to the normal `run` command. Reviewers
 are numbered in input order, beginning with `--human`, then `--human2` if
 present, then each `--reviewer`. Additional logs use `--baseline-format`.
 Using `--human2` alone still produces the two-log baseline.
-Each reviewer must supply a distinct input file when using `--reviewer`.
+Each reviewer must supply a distinct input file.
+
+For mixed exports, add `--reviewer-config reviewers.yaml`. Data and mapping
+paths may be absolute or relative to that YAML file. Configured reviewers are
+appended after plain `--reviewer` entries and must specify their own format;
+they do not inherit baseline maps.
+
+```yaml
+reviewers:
+  - path: exports/alex.csv
+    format: csv
+    csv_map: maps/alex-columns.yaml
+  - path: exports/sam.jsonl
+    format: jsonl
+    field_map: maps/sam-fields.yaml
+```
+
+As with the existing adapters, CSV accepts `csv_map`, JSONL accepts
+`field_map`, and experimental Foreguard accepts `case_id_field` and
+`case_map`. CSV case IDs are mapped through the CSV column map. Unsupported
+combinations fail instead of falling back to a baseline mapping.
 
 The reports list every pair in reviewer order, using the normal one-to-one
 alignment. Each reviewer's reference is the set of all other reviewers. The

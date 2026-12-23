@@ -12,6 +12,7 @@ from shadow_eval.classify import classify_pairs
 from shadow_eval.config import (
     NormalizerConfig,
     Policy,
+    ReviewerInput,
     load_normalizers,
     load_policy,
     load_thresholds,
@@ -206,6 +207,7 @@ def run_files(
     agent_format: str = "auto",
     human_format: str = "auto",
     baseline_format: str = "auto",
+    reviewer_inputs: Sequence[ReviewerInput] | None = None,
     case_id_field: str | None = None,
     case_map: str | Path | None = None,
     csv_map: str | Path | None = None,
@@ -243,7 +245,7 @@ def run_files(
     if baseline is not None:
         notes.extend(baseline.notes)
     reviewer_logs = None
-    if reviewer_paths:
+    if reviewer_paths or reviewer_inputs:
         reviewer_logs = [(Path(human_path).name, human.actions)]
         known_paths = {Path(human_path).resolve()}
         if baseline_path is not None and baseline is not None:
@@ -252,7 +254,7 @@ def run_files(
                 raise AdapterError(f"duplicate reviewer input {baseline_path}")
             known_paths.add(candidate)
             reviewer_logs.append((Path(baseline_path).name, baseline.actions))
-        for reviewer_path in reviewer_paths:
+        for reviewer_path in reviewer_paths or ():
             candidate = Path(reviewer_path).resolve()
             if candidate in known_paths:
                 raise AdapterError(f"duplicate reviewer input {reviewer_path}")
@@ -267,9 +269,30 @@ def run_files(
             )
             reviewer_logs.append((Path(reviewer_path).name, reviewer.actions))
             notes.extend(reviewer.notes)
-    manifest_cases = (
-        load_case_manifest(cases_path) if cases_path is not None else None
-    )
+        for item in reviewer_inputs or ():
+            candidate = Path(item.path).resolve()
+            if candidate in known_paths:
+                raise AdapterError(f"duplicate reviewer input {item.path}")
+            known_paths.add(candidate)
+            try:
+                reviewer = load_input(
+                    item.path,
+                    source=Source.HUMAN,
+                    fmt=item.format,
+                    case_id_field=item.case_id_field,
+                    case_map=item.case_map,
+                    csv_map=item.csv_map,
+                    field_map=item.field_map,
+                )
+            except AdapterError as exc:
+                detail = str(exc)
+                reviewer_path = str(Path(item.path))
+                if detail.startswith((f"{reviewer_path}:", f"cannot read {reviewer_path}:")):
+                    raise
+                raise AdapterError(f"reviewer {item.path}: {detail}") from exc
+            reviewer_logs.append((Path(item.path).name, reviewer.actions))
+            notes.extend(reviewer.notes)
+    manifest_cases = load_case_manifest(cases_path) if cases_path is not None else None
 
     evaluation = evaluate(
         agent.actions,
