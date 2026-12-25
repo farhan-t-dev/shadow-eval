@@ -35,7 +35,6 @@ def test_convert_digits(raw: str, expected: str) -> None:
     assert convert_digits(raw) == expected
 
 
-
 def test_convert_digits_mixed_arabic_and_extended() -> None:
     # Arabic-Indic (U+0660..) and extended Arabic-Indic (U+06F0..) in one string.
     assert convert_digits("١٢٣۴۵۶") == "123456"
@@ -61,6 +60,7 @@ def test_normalise_number_and_identifier_arabic_indic_digits() -> None:
     assert normalise_number("٤٢") == Decimal("42")
     assert normalise_number("۴۲٫۵") == Decimal("42.5")
     assert normalise_identifier("CASE-١٢٣") == "case-123"
+
 
 def test_identifier_trims_and_lowercases() -> None:
     assert normalise_identifier("  ReFund  ") == "refund"
