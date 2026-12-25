@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib.resources import files
 from pathlib import Path
 from typing import Annotated
 
@@ -66,6 +67,38 @@ def _main(
     ] = False,
 ) -> None:
     """Apply options shared by all commands."""
+
+
+@app.command()
+def init(
+    directory: Annotated[Path, typer.Argument(metavar="DIR")] = Path("."),
+    force: bool = typer.Option(False, "--force", help="Replace existing configuration files."),
+) -> None:
+    """Write starter policy, thresholds and normalizers to DIR."""
+    names = ("policy.yaml", "thresholds.yaml", "normalizers.yaml")
+    targets = [directory / name for name in names]
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        conflicts = [
+            path.name
+            for path in targets
+            if path.is_symlink() or (path.exists() and (not force or not path.is_file()))
+        ]
+        if conflicts:
+            paths = ", ".join(conflicts)
+            hint = "" if force else " Use --force to replace regular files."
+            typer.echo(f"Cannot overwrite {paths}.{hint}", err=True)
+            raise typer.Exit(3)
+
+        templates = files("shadow_eval").joinpath("templates")
+        for path in targets:
+            content = templates.joinpath(path.name).read_text(encoding="utf-8")
+            with path.open("w" if force else "x", encoding="utf-8") as stream:
+                stream.write(content)
+            typer.echo(f"Wrote {path}")
+    except OSError as exc:
+        typer.echo(f"Cannot write configuration: {exc}", err=True)
+        raise typer.Exit(3) from exc
 
 
 def _judge(name: str) -> NullJudge | LLMJudge | DemoJudge:

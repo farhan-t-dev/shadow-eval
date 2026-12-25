@@ -1,0 +1,11 @@
+action_type: identifier  # Compare action names as identifiers.
+target: identifier       # Compare destinations as identifiers.
+unknown_field: text      # Fallback for fields without a rule below.
+fields:                  # Add entries for fields in your logs.
+  amount:
+    normalizer: currency     # Parse monetary values.
+    numeric_tolerance: 0.01  # Allow an absolute difference of one cent.
+  currency: identifier       # Compare currency codes as identifiers.
+  text:
+    normalizer: text         # Normalize the message body.
+    free_text: true          # Allow a configured judge to compare the wording.
