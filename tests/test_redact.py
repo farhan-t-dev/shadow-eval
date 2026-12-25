@@ -57,3 +57,14 @@ def test_keys_are_intentionally_unchanged() -> None:
     assert redact_data({key: {phone: [key, phone]}}) == {
         key: {phone: [EMAIL_TOKEN, PHONE_TOKEN]}
     }
+
+
+def test_redacts_phones_with_arabic_indic_digits() -> None:
+    # Arabic-Indic, extended Arabic-Indic, and mixed-script phone numbers.
+    assert redact_text("call +٢٠ ١٠٠ ١٢٣ ٤٥٦٧") == f"call {PHONE_TOKEN}"
+    assert redact_text("call +۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹") == f"call {PHONE_TOKEN}"
+    assert redact_text("call +20 ١٠٠ 123 ٤٥٦٧") == f"call {PHONE_TOKEN}"
+
+
+def test_does_not_redact_iso_date_with_arabic_indic_digits() -> None:
+    assert redact_text("due ٢٠٢٦-١٢-٢٥") == "due ٢٠٢٦-١٢-٢٥"
