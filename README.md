@@ -187,6 +187,9 @@ paths are refused even with `--force`.
 
 ### JSONL (agent and human)
 
+Starting with a JSON array of proposals? [Convert a synthetic log to agent JSONL](examples/convert_log/README.md)
+with the Python standard library and check the result offline.
+
 One JSON object per line:
 
 ```json

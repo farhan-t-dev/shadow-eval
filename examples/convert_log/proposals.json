@@ -1,0 +1,18 @@
+{
+  "metadata": {"synthetic": true, "dataset": "example-orders"},
+  "proposals": [
+    {
+      "case": "case-1",
+      "tool": "refund",
+      "resource": "order-77",
+      "arguments": {"amount": "12.00", "currency": "USD"},
+      "time": "2026-01-05T09:00:00Z"
+    },
+    {
+      "case": "case-2",
+      "tool": "reply",
+      "resource": "inbox",
+      "arguments": {"draft": true}
+    }
+  ]
+}
