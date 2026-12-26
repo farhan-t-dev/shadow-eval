@@ -143,6 +143,8 @@ Exit codes for `run` (and the verdict in every report):
 
 Input/config errors exit **3** for `run` and **1** for `validate`.
 
+See [docs/ci-gating.md](docs/ci-gating.md) for a GitHub Actions example that gates CI on these exit codes.
+
 Useful `run` options:
 
 - `--normalizers normalizers.yaml`
