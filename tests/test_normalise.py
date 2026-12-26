@@ -35,6 +35,33 @@ def test_convert_digits(raw: str, expected: str) -> None:
     assert convert_digits(raw) == expected
 
 
+def test_convert_digits_mixed_arabic_and_extended() -> None:
+    # Arabic-Indic (U+0660..) and extended Arabic-Indic (U+06F0..) in one string.
+    assert convert_digits("١٢٣۴۵۶") == "123456"
+
+
+def test_normalise_currency_arabic_indic_digits() -> None:
+    # Arabic thousands separator (U+066C) and decimal separator (U+066B).
+    assert normalise_currency("١٬٢٣٤٫٥٠") == "1234.50"
+    assert normalise_currency("۱۲۳۴٫۵") == "1234.50"
+
+
+def test_normalise_phone_arabic_indic_digits() -> None:
+    assert normalise_phone("+٢٠ ١٠٠ ١٢٣ ٤٥٦٧") == "201001234567"
+    assert normalise_phone("+20 ١٠٠ 123 ٤٥٦٧") == "201001234567"
+
+
+def test_normalise_date_arabic_indic_digits() -> None:
+    assert normalise_date("٢٥/١٢/٢٠٢٦") == "2026-12-25"
+    assert normalise_date("۲۰۲۶-۱۲-۲۵") == "2026-12-25"
+
+
+def test_normalise_number_and_identifier_arabic_indic_digits() -> None:
+    assert normalise_number("٤٢") == Decimal("42")
+    assert normalise_number("۴۲٫۵") == Decimal("42.5")
+    assert normalise_identifier("CASE-١٢٣") == "case-123"
+
+
 def test_identifier_trims_and_lowercases() -> None:
     assert normalise_identifier("  ReFund  ") == "refund"
     assert normalise_identifier("Order  123") == "order 123"
