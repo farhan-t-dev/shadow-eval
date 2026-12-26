@@ -44,3 +44,4 @@ are called out rather than presented as fact.
 - Missed and extra rates include seeded case-bootstrap intervals to preserve within-case dependence while retaining the Wilson fields.
 - `report.json` contract is defined by Pydantic `ReportPayload` (`src/shadow_eval/report_schema.py`) and exported to `docs/report.schema.json` — reuses existing Pydantic v2 dependency with zero new packages, stays strict (`extra="forbid"`, exact `schema_version` literal), keeps the published JSON Schema and sample payloads checked in tests (not runtime-validated), and avoids hand-maintained schema drift.
 - Per-reviewer YAML keeps each export format and mapping together while preserving existing CLI flags.
+- Ship the starter YAML as package resources so `init` works offline from a wheel without a repository checkout.

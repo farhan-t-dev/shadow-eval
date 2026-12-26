@@ -127,6 +127,7 @@ shadow-eval --help
 
 ```bash
 shadow-eval --version
+shadow-eval init [DIR] [--force]
 shadow-eval run --agent A.jsonl --human H.jsonl \
   --policy policy.yaml --thresholds thresholds.yaml --out report/
 shadow-eval validate FILE
@@ -159,6 +160,28 @@ Useful `run` options:
 - `--human-csv-map mapping.yaml` for CSV column names
 - `--agent-field-map mapping.yaml` and `--human-field-map mapping.yaml` for
   explicitly selected values in the primary JSONL inputs
+
+### Start with commented configuration files
+
+Run `shadow-eval init` in your working directory, or give it a directory to
+create. For example, from a checkout with the bundled helpdesk CSV logs:
+
+```bash
+shadow-eval init config
+shadow-eval run --agent examples/helpdesk_csv/agent.jsonl --human examples/helpdesk_csv/human.csv \
+  --human-format csv --human-csv-map examples/helpdesk_csv/csv_map.yaml \
+  --policy config/policy.yaml --thresholds config/thresholds.yaml \
+  --normalizers config/normalizers.yaml --out report/starter
+```
+
+The six sample cases yield `INSUFFICIENT_DATA` (exit 2) with the starter
+minimum of 30. Review the example refund rules, field names and thresholds
+before using your own logs.
+
+If any target already exists, `init` lists the conflicts and writes nothing.
+Use `shadow-eval init config --force` to replace the three regular files.
+Other files are left alone. Directories and symbolic links at the target
+paths are refused even with `--force`.
 
 ## Input formats
 

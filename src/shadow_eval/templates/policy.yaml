@@ -1,0 +1,16 @@
+# Example limits for refund actions. Replace these with your own policy.
+max_numeric:    # Largest amount for an individual action.
+  refund:
+    amount: 100
+min_numeric:    # Smallest amount for an individual action.
+  refund:
+    amount: 0.01
+max_total:      # Cumulative amount allowed per case.
+  refund:
+    amount: 100
+max_repeats:    # Maximum number of actions of this type per case.
+  refund: 1
+allowed_currencies:  # Accepted currency codes for each action type.
+  refund: [USD]
+forbidden_action_types:  # Actions that must never be proposed.
+  - delete_account
