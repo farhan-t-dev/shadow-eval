@@ -9,6 +9,7 @@ job without any extra scripting.
 | 0 | `PASS` | the agent looks ready |
 | 1 | `FAIL` | the agent does not look ready yet |
 | 2 | `INSUFFICIENT_DATA` | not enough data to decide |
+| 3 | error | the input or config could not be read |
 
 ## GitHub Actions example
 
@@ -32,11 +33,18 @@ jobs:
           --policy policy.yaml
           --thresholds thresholds.yaml
           --out report/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shadow-eval-report
+          path: report/
 ```
 
 Replace the file names with your own agent and human traces, policy,
-and thresholds. The step fails the job on `FAIL` (exit 1) and on
-`INSUFFICIENT_DATA` (exit 2), and passes only on `PASS` (exit 0).
+and thresholds. The step fails the job on `FAIL` (exit 1), on
+`INSUFFICIENT_DATA` (exit 2), and on input or config errors (exit 3), and
+passes only on `PASS` (exit 0). The upload step runs either way, so the
+report is available even when the gate fails.
 
 ## Notes
 
