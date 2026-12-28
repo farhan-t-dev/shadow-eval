@@ -131,6 +131,7 @@ shadow-eval init [DIR] [--force]
 shadow-eval run --agent A.jsonl --human H.jsonl \
   --policy policy.yaml --thresholds thresholds.yaml --out report/
 shadow-eval validate FILE
+shadow-eval compare BASE.json HEAD.json
 shadow-eval demo
 ```
 
@@ -142,7 +143,7 @@ Exit codes for `run` (and the verdict in every report):
 | `FAIL` | 1 | At least one threshold was violated. |
 | `INSUFFICIENT_DATA` | 2 | A confidence interval straddles a threshold, a metric is undefined, or there are fewer than `min_cases` cases with actions or `min_aligned_pairs` aligned pairs; other reasons are still listed. |
 
-Input/config errors exit **3** for `run` and **1** for `validate`.
+Input/config errors exit **3** for `run` and `compare`, and **1** for `validate`.
 
 See [docs/ci-gating.md](docs/ci-gating.md) for a GitHub Actions example that gates CI on these exit codes.
 
@@ -160,6 +161,32 @@ Useful `run` options:
 - `--human-csv-map mapping.yaml` for CSV column names
 - `--agent-field-map mapping.yaml` and `--human-field-map mapping.yaml` for
   explicitly selected values in the primary JSONL inputs
+
+### Compare two saved reports
+
+```bash
+shadow-eval compare baseline/report.json candidate/report.json
+```
+
+The command loads both saved reports, validates their versioned report contract
+and compares **BASE -> HEAD**, without running evaluation or invoking a judge.
+It prints the recorded verdict, the match, unsafe, missed and extra rates
+with counts/denominators, existing interval bounds and methods, and signed
+point-estimate changes in percentage points (HEAD minus BASE). Undefined
+rates and missing optional statistics are not treated as zero. Missed and
+extra case-bootstrap intervals are displayed when available; judge request,
+retry, cache hit and miss counts are shown with signed count changes if present.
+
+The case sections list changed sets of case-level labels (before and after),
+added case IDs (HEAD only) and removed case IDs (BASE only), sorted by case ID.
+They do not compare action-level multiplicity or infer changes in cases with
+no saved case record. Duplicate case IDs are rejected as ambiguous.
+
+A successful comparison exits **0**, regardless of the recorded verdicts,
+and is descriptive rather than a new significance or CI-gating test. Compare
+reports with comparable inputs and configurations when drawing conclusions.
+Unreadable or invalid reports, unsupported or differing schema versions and
+usage errors exit **3** with a diagnostic on stderr. No new files are written.
 
 ### Start with commented configuration files
 
