@@ -13,6 +13,7 @@ from typer.core import TyperGroup
 
 from shadow_eval import __version__
 from shadow_eval.adapters import load_input
+from shadow_eval.compare import compare_reports
 from shadow_eval.config import load_reviewer_config
 from shadow_eval.demo import run_demo
 from shadow_eval.exceptions import ConfigError, ShadowEvalError
@@ -241,6 +242,21 @@ def demo(
     _print_verdict(result)
     typer.echo(f"Demo data: {paths.agent.parent}")
     typer.echo(f"Report: {reports['html']}")
+
+
+@app.command()
+def compare(
+    base: Annotated[Path, typer.Argument(metavar="BASE.json")],
+    head: Annotated[Path, typer.Argument(metavar="HEAD.json")],
+) -> None:
+    """Compare two saved reports offline (BASE -> HEAD)."""
+
+    try:
+        result = compare_reports(base, head)
+    except ShadowEvalError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
+    typer.echo(result)
 
 
 @app.command()
