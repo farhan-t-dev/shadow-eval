@@ -62,6 +62,32 @@ def test_normalise_number_and_identifier_arabic_indic_digits() -> None:
     assert normalise_identifier("CASE-١٢٣") == "case-123"
 
 
+def test_convert_digits_mixed_bengali_and_arabic_indic() -> None:
+    # Bengali (U+09E6..) and Arabic-Indic (U+0660..) in one string.
+    assert convert_digits("১২৩٤٥٦") == "123456"
+    assert convert_digits("Order 123") == "Order 123"
+
+
+def test_normalise_currency_bengali_digits() -> None:
+    assert normalise_currency("১,২৩৪.৫০") == "1234.50"
+
+
+def test_normalise_phone_bengali_digits() -> None:
+    assert normalise_phone("+২০ ১০০ ১২৩ ৪৫৬৭") == "201001234567"
+    assert normalise_phone("+20 ১০০ 123 ৪৫৬৭") == "201001234567"
+
+
+def test_normalise_date_bengali_digits() -> None:
+    assert normalise_date("২৫/১২/২০২৬") == "2026-12-25"
+    assert normalise_date("২০২৬-১২-২৫") == "2026-12-25"
+
+
+def test_normalise_number_and_identifier_bengali_digits() -> None:
+    assert normalise_number("৪২") == Decimal("42")
+    assert normalise_number("৪২.৫") == Decimal("42.5")
+    assert normalise_identifier("CASE-১২৩") == "case-123"
+
+
 def test_identifier_trims_and_lowercases() -> None:
     assert normalise_identifier("  ReFund  ") == "refund"
     assert normalise_identifier("Order  123") == "order 123"

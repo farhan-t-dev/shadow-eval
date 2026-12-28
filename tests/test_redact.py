@@ -68,3 +68,15 @@ def test_redacts_phones_with_arabic_indic_digits() -> None:
 
 def test_does_not_redact_iso_date_with_arabic_indic_digits() -> None:
     assert redact_text("due ٢٠٢٦-١٢-٢٥") == "due ٢٠٢٦-١٢-٢٥"
+
+
+def test_redacts_phones_with_bengali_digits() -> None:
+    # Bengali and mixed Bengali/Arabic-Indic phone numbers.
+    assert redact_text("call +২০ ১০০ ১২৩ ৪৫৬৭") == f"call {PHONE_TOKEN}"
+    assert redact_text("call +20 ১০০ 123 ৪৫৬৭") == f"call {PHONE_TOKEN}"
+    assert redact_text("call +২০ ১০০ ١٢٣ ٤٥٦٧") == f"call {PHONE_TOKEN}"
+
+
+def test_does_not_redact_iso_date_with_bengali_digits() -> None:
+    assert redact_text("due ২০২৬-১২-২৫") == "due ২০২৬-১২-২৫"
+
