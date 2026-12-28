@@ -14,7 +14,10 @@ def main() -> None:
     records = []
     if "metadata" in log:
         records.append({**log["metadata"], "_type": "metadata"})
-    for proposal in log["proposals"]:
+    for index, proposal in enumerate(log["proposals"], start=1):
+        for key in ("case", "tool", "resource"):
+            if key not in proposal:
+                raise SystemExit(f'proposal {index} is missing "{key}"')
         fields = proposal.get("arguments", {})
         if not isinstance(fields, dict) or any(
             isinstance(v, (dict, list)) for v in fields.values()
@@ -29,7 +32,13 @@ def main() -> None:
         if "time" in proposal:
             action["timestamp"] = proposal["time"]
         records.append(action)
-    with args.output.open("x", encoding="utf-8") as stream:
+    try:
+        output = args.output.open("x", encoding="utf-8")
+    except FileExistsError:
+        raise SystemExit(
+            "output already exists. Choose a new path, or delete the file first."
+        ) from None
+    with output as stream:
         for record in records:
             print(json.dumps(record, ensure_ascii=False), file=stream)
 
